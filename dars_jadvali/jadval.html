@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dars Jadvali</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      background-color: #f5f6fa;
+      color: #333;
+    }
+    header {
+      background-color: #0057b7;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+    }
+    main {
+      max-width: 950px;
+      margin: 2rem auto;
+      padding: 1rem;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .filter {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    label { font-weight: bold; }
+    select, input {
+      padding: 0.5rem;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    th {
+      background-color: #0057b7;
+      color: white;
+    }
+    tr:nth-child(even) { background-color: #f2f2f2; }
+    footer {
+      text-align: center;
+      padding: 1rem;
+      background-color: #0057b7;
+      color: white;
+      margin-top: 2rem;
+    }
+    @media (max-width: 600px) {
+      .filter { flex-direction: column; align-items: flex-start; }
+      main { margin: 1rem; padding: 0.5rem; }
+      table, th, td { font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎓 Talabalar uchun dars jadvali</h1>
+  </header>
+
+  <main>
+    <section class="filter">
+      <label for="groupSelect">Guruh:</label>
+      <select id="groupSelect">
+        <option value="">-- Guruhni tanlang --</option>
+        <option value="912-22">912-22</option>
+        <option value="913-22">913-22</option>
+        <option value="921-21">921-21</option>
+        <option value="46-23">46-23 KIDT (o‘z)</option>
+      </select>
+
+      <label for="weekSelect">Hafta:</label>
+      <select id="weekSelect">
+        <option value="1">1-hafta</option>
+        <option value="2">2-hafta</option>
+      </select>
+
+      <label for="searchInput">Fan bo‘yicha qidirish:</label>
+      <input type="text" id="searchInput" placeholder="Masalan: Matematika">
+    </section>
+
+    <section id="schedule">
+      <h2>📅 Dars jadvali</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Kun</th>
+            <th>Vaqt</th>
+            <th>Fan</th>
+            <th>O‘qituvchi</th>
+            <th>Auditoriya</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody">
+          <tr><td colspan="5" style="text-align:center;">Guruh tanlang...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="todaySchedule" style="margin-top:2rem;">
+      <h2>📆 Bugungi darslar</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Vaqt</th>
+            <th>Fan</th>
+            <th>O‘qituvchi</th>
+            <th>Auditoriya</th>
+          </tr>
+        </thead>
+        <tbody id="todayBody">
+          <tr><td colspan="4" style="text-align:center;">Hali guruh tanlanmagan.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2025 EduSchedule | Dars jadvali tizimi</p>
+  </footer>
+
+  <script>
+    const schedules = {
+      "912-22": {
+        1: [
+          { day: "Dushanba", time: "09:00–10:30", subject: "Matematika", teacher: "Ibragimov A.", room: "301" },
+          { day: "Dushanba", time: "10:40–12:10", subject: "Fizika", teacher: "Karimova D.", room: "207" },
+          { day: "Seshanba", time: "13:00–14:30", subject: "Dasturlash", teacher: "Rasulov B.", room: "412" }
+        ],
+        2: [
+          { day: "Dushanba", time: "09:00–10:30", subject: "Informatika", teacher: "Xasanov R.", room: "405" },
+          { day: "Seshanba", time: "10:40–12:10", subject: "Tarix", teacher: "Sodiqov A.", room: "108" }
+        ]
+      },
+      "913-22": {
+        1: [
+          { day: "Dushanba", time: "08:30–10:00", subject: "Ingliz tili", teacher: "Xolmatova M.", room: "105" },
+          { day: "Seshanba", time: "11:00–12:30", subject: "Fizika", teacher: "Toshpulatov N.", room: "210" }
+        ],
+        2: [
+          { day: "Chorshanba", time: "09:00–10:30", subject: "Matematika", teacher: "Abdurahmonov T.", room: "303" }
+        ]
+      },
+      "921-21": {
+        1: [
+          { day: "Chorshanba", time: "09:00–10:30", subject: "Tarix", teacher: "Sodiqov A.", room: "108" },
+          { day: "Payshanba", time: "10:40–12:10", subject: "Matematika", teacher: "Raxmatova L.", room: "301" }
+        ],
+        2: [
+          { day: "Juma", time: "09:00–10:30", subject: "Fizika", teacher: "Karimov U.", room: "210" }
+        ]
+      },
+      "46-23": {
+        1: [
+          { day: "Dushanba", time: "08:30–09:50", subject: "Tizimli dasturlash (ma’ruza)", teacher: "katta o‘q. Abdikaxxarov I.", room: "604" },
+          { day: "Dushanba", time: "10:00–11:20", subject: "Tizimli dasturlash (amal)", teacher: "katta o‘q. Abdikaxxarov I.", room: "604" },
+          { day: "Seshanba", time: "08:30–09:50", subject: "Umumiy pedagogika, psixologiya (ma’ruza)", teacher: "dots. Turdiyeva M.", room: "501" },
+          { day: "Seshanba", time: "10:00–11:20", subject: "Web texnologiyalar (ma’ruza)", teacher: "ass. Musayeva M.", room: "603" },
+          { day: "Seshanba", time: "11:30–12:50", subject: "Python dasturlash tili va kutubxonalar (ma’ruza)", teacher: "dots. Shakarov A.", room: "603" },
+          { day: "Chorshanba", time: "08:30–09:50", subject: "Umumiy pedagogika, psixologiya (sem)", teacher: "dots. Turdiyeva M.", room: "603" },
+          { day: "Chorshanba", time: "10:00–11:20", subject: "Big Data va Blockchain texnologiyalari (ma’ruza)", teacher: "katta o‘q. To‘rayev F.", room: "603" },
+          { day: "Chorshanba", time: "11:30–12:50", subject: "Big Data va Blockchain texnologiyalari (amal)", teacher: "katta o‘q. To‘rayev F.", room: "611" },
+          { day: "Payshanba", time: "08:30–09:50", subject: "Web texnologiyalar (amal)", teacher: "ass. Musayeva M.", room: "603" },
+          { day: "Payshanba", time: "10:00–11:20", subject: "Web texnologiyalar (lab)", teacher: "ass. Musayeva M.", room: "611" },
+          { day: "Juma", time: "08:30–09:50", subject: "Mobil ilovalarni yaratish (ma’ruza)", teacher: "ass. Egamov O.", room: "603" },
+          { day: "Juma", time: "10:00–11:20", subject: "Mobil ilovalarni yaratish (amal)", teacher: "ass. Egamov O.", room: "603" },
+          { day: "Juma", time: "11:30–12:50", subject: "Python dasturlash tili va kutubxonalar (ma’ruza)", teacher: "dots. Shakarov A.", room: "603" }
+        ]
+      }
+    };
+
+    const groupSelect = document.getElementById("groupSelect");
+    const weekSelect = document.getElementById("weekSelect");
+    const searchInput = document.getElementById("searchInput");
+    const scheduleBody = document.getElementById("scheduleBody");
+    const todayBody = document.getElementById("todayBody");
+
+    const days = ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"];
+
+    function renderSchedule() {
+      const group = groupSelect.value;
+      const week = weekSelect.value;
+      const search = searchInput.value.toLowerCase();
+
+      scheduleBody.innerHTML = "";
+
+      if (!group || !schedules[group] || !schedules[group][week]) {
+        scheduleBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Guruh tanlang...</td></tr>`;
+        todayBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Hali guruh tanlanmagan.</td></tr>`;
+        return;
+      }
+
+      const list = schedules[group][week].filter(row =>
+        row.subject.toLowerCase().includes(search)
+      );
+
+      if (list.length === 0) {
+        scheduleBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Mos dars topilmadi.</td></tr>`;
+        return;
+      }
+
+      list.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${row.day}</td>
+          <td>${row.time}</td>
+          <td>${row.subject}</td>
+          <td>${row.teacher}</td>
+          <td>${row.room}</td>
+        `;
+        scheduleBody.appendChild(tr);
+      });
+
+      renderToday(list);
+    }
+
+    function renderToday(list) {
+      const todayName = days[new Date().getDay()];
+      const todayLessons = list.filter(r => r.day === todayName);
+      todayBody.innerHTML = "";
+
+      if (todayLessons.length === 0) {
+        todayBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Bugun dars yo‘q 🎉</td></tr>`;
+        return;
+      }
+
+      todayLessons.forEach((r) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.time}</td>
+          <td>${r.subject}</td>
+          <td>${r.teacher}</td>
+          <td>${r.room}</td>
+        `;
+        todayBody.appendChild(tr);
+      });
+    }
+
+    groupSelect.addEventListener("change", renderSchedule);
+    weekSelect.addEventListener("change", renderSchedule);
+    searchInput.addEventListener("input", renderSchedule);
+  </script>
+</body>
+</html>

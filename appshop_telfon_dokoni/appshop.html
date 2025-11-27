@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Telefon Do'koni — Demo</title>
+  <style>
+    /* Reset-ish */
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial; margin:0; background:#f4f6fb; color:#0f172a; -webkit-font-smoothing:antialiased}
+    header{background:linear-gradient(90deg,#0ea5e9,#6366f1); color:white; padding:24px 16px}
+    .container{max-width:1160px;margin:20px auto;padding:0 16px}
+    h1{margin:0 0 6px;font-size:20px}
+    p.lead{margin:0;opacity:.95}
+
+    /* Controls */
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0;align-items:center}
+    .search{flex:1;min-width:180px}
+    input[type="search"], select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #e6e9ef;background:white}
+    .filters{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{padding:10px 12px;border-radius:10px;border:0;background:#111827;color:white;cursor:pointer}
+    .btn.ghost{background:transparent;color:#111827;border:1px solid #e6e9ef}
+    .brand-filter{display:flex;gap:8px;flex-wrap:wrap}
+
+    /* Grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+    .card{background:white;border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(15,23,42,0.06);display:flex;flex-direction:column;gap:12px;min-height:220px}
+    .thumb{height:140px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#eef2ff,#fff);font-weight:700;color:#0f172a}
+    .brand{font-size:12px;color:#6b7280}
+    .model{font-size:16px;font-weight:600}
+    .price{font-weight:700;font-size:16px;color:#0f172a}
+    .specs{font-size:12px;color:#374151;opacity:.9}
+    .card-footer{margin-top:auto;display:flex;gap:8px}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+    .modal{background:white;border-radius:12px;max-width:760px;width:100%;box-shadow:0 14px 40px rgba(2,6,23,0.4);overflow:auto;max-height:90vh;padding:18px}
+    .modal-close{float:right;background:#ef4444;color:white;border-radius:8px;border:0;padding:6px 10px;cursor:pointer}
+
+    /* Responsive tweaks */
+    @media (max-width:640px){
+      header{padding:18px 12px}
+      .thumb{height:120px}
+    }xfbv
+dxzbnb
+    /* Small helpers */
+    .muted{color:#6b7280;font-size:13px}
+    .pill{background:#eef2ff;color:#0f172a;padding:6px 8px;border-radius:999px;font-weight:600;font-size:12px}
+    .no-results{padding:40px;text-align:center;color:#6b7280}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Telefon Do'koni</h1>
+      <p class="lead">Real brendlar va modellardan iborat demo sahifa — qidiruv, filtr va batafsil ko‘rinish bilan.</p>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+    <section class="controls" aria-label="controls">
+      <div style="flex:1;min-width:220px">
+        <label class="muted" for="search">Qidiruv</label>
+        <input id="search" class="search" type="search" placeholder="Model yoki brendni yozing... (masalan: iPhone 14, Samsung)" />
+      </div>
+
+
+      <div style="width:180px">
+        <label class="muted" for="brand">Brend</label>
+        <select id="brand" aria-label="Brend">
+          <option value="all">Barchasi</option>
+        </select>
+      </div>
+      
+
+      <div style="width:180px">
+        <label class="muted" for="sort">Saralash</label>
+        <select id="sort" aria-label="Sort">
+          <option value="featured">Tavsiya etilgan</option>
+          <option value="price-asc">Narx: pastdan yuqoriga</option>
+          <option value="price-desc">Narx: yuqoridan pastga</option>
+          <option value="name-asc">Model A→Z</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:flex-end">
+        <button id="clearFilters" class="btn ghost">Tozalash</button>
+        <button id="showAll" class="btn">Hammasini ko‘rsat</button>
+      </div>
+    </section>
+
+    <section aria-label="mahsulotlar">
+      <div id="grid" class="grid" role="list"></div>
+      <div id="noResults" class="no-results" style="display:none">
+        <p>Hech narsa topilmadi. Qidiruv so‘zlarini o‘zgartirib ko‘ring.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <button id="modalClose" class="modal-close">Chiqish ✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- Ma'lumot: real brend va modellarning namunaviy ro'yxati ---
+    // Siz xohlasangiz bu ma'lumotni kengaytirishingiz yoki rasmlar URL qo'shishingiz mumkin.
+    const PRODUCTS = [
+      { id:1, brand:'Apple', model:'iPhone 15 Pro', price:1199, ram:'8 GB', storage:'256 GB', screen:'6.1" OLED', color:'Black', year:2023, short:'Flagman, A17 chip, Pro camera', image:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ73P8CEBP5ZZdT9DGAg_GDVaP2Oc9QHZ8CDA&s' },
+      { id:2, brand:'Apple', model:'iPhone 14', price:699, ram:'6 GB', storage:'128 GB', screen:'6.1" OLED', color:'Midnight', year:2022, short:'Solid camera, reliable', image:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTir-RqdgpArSnFiVlY1xQVIcuU4WkK1KSylw&s' },
+      { id:3, brand:'Samsung', model:'Galaxy S24', price:999, ram:'12 GB', storage:'256 GB', screen:'6.2" Dynamic AMOLED', color:'Phantom Black', year:2024, short:'Top Android performance', image:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZu0hZ-szsF16aEB98oMtwqE0m_dOjGdairw&s' },
+      { id:4, brand:'Samsung', model:'Galaxy A54', price:349, ram:'8 GB', storage:'128 GB', screen:'6.4" Super AMOLED', color:'Lime', year:2023, short:'Mid-range favorite', image:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQq5XsDeJPyfUac8svu297e-WDjw0hrOBJ_Pw&s' },
+      { id:5, brand:'Google', model:'Pixel 8', price:699, ram:'8 GB', storage:'128 GB', screen:'6.2" OLED', color:'Obsidian', year:2023, short:'Clean Android + Camera', image:'data:image/jpeg;base64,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' },
+      { id:6, brand:'Xiaomi', model:'12T Pro', price:599, ram:'12 GB', storage:'256 GB', screen:'6.67" AMOLED', color:'Blue', year:2022, short:'Great value flagship specs', image:'data:image/jpeg;base64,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' },
+      { id:7, brand:'OnePlus', model:'OnePlus 12', price:899, ram:'12 GB', storage:'256 GB', screen:'6.82" AMOLED', color:'Black', year:2024, short:'Speed-focused flagman', image:'https://images.unsplash.com/photo-1674663491975-9fc5e94e02cf?auto=format&fit=crop&w=500&h=400' },
+      { id:8, brand:'Oppo', model:'Find X6 Pro', price:1099, ram:'12 GB', storage:'256 GB', screen:'6.82" AMOLED', color:'Green', year:2024, short:'Premium camera system', image:'https://images.unsplash.com/photo-1643012246389-cd2545a3c5a5?auto=format&fit=crop&w=500&h=400' },
+      { id:9, brand:'Realme', model:'Realme GT 3', price:499, ram:'12 GB', storage:'256 GB', screen:'6.7" AMOLED', color:'Silver', year:2023, short:'Performance on budget', image:'https://images.unsplash.com/photo-1617330283820-b2eada8d89b4?auto=format&fit=crop&w=500&h=400' },
+      { id:10, brand:'Nokia', model:'Nokia X30', price:349, ram:'8 GB', storage:'128 GB', screen:'6.43" OLED', color:'Polar Night', year:2022, short:'Durability + clean Android', image:'https://images.unsplash.com/photo-1606813903487-403c9df81b0a?auto=format&fit=crop&w=500&h=400' },
+      { id:11, brand:'Sony', model:'Xperia 1 V', price:1199, ram:'12 GB', storage:'256 GB', screen:'6.5" 4K HDR', color:'Black', year:2024, short:'Media & camera oriented', image:'https://images.unsplash.com/photo-1616071520736-9f9c5f45c15f?auto=format&fit=crop&w=500&h=400' },
+      { id:12, brand:'Motorola', model:'Edge 40', price:449, ram:'8 GB', storage:'128 GB', screen:'6.55" OLED', color:'Aurora', year:2023, short:'Balanced midrange', image:'https://images.unsplash.com/photo-1611078489935-0cb964de46a6?auto=format&fit=crop&w=500&h=400' }
+    ];
+
+
+    // --- State & DOM refs ---
+    const grid = document.getElementById('grid');
+    const brandSelect = document.getElementById('brand');
+    const searchInput = document.getElementById('search');
+    const sortSelect = document.getElementById('sort');
+    const noResults = document.getElementById('noResults');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalContent = document.getElementById('modalContent');
+    const modalClose = document.getElementById('modalClose');
+    const clearBtn = document.getElementById('clearFilters');
+    const showAllBtn = document.getElementById('showAll');
+
+    let state = {
+      brand: 'all',
+      q: '',
+      sort: 'featured'
+    };
+
+    // --- Initialize brand options ---
+    function initBrands(){
+      const brands = Array.from(new Set(PRODUCTS.map(p => p.brand))).sort();
+      for(const b of brands){
+        const opt = document.createElement('option');
+        opt.value = b;
+        opt.textContent = b;
+        brandSelect.appendChild(opt);
+      }
+    }
+
+    // --- Render a single product card ---
+    function createCard(p){
+  const item = document.createElement('div');
+  item.className = 'card';
+  item.setAttribute('role','listitem');
+  item.innerHTML = `
+    <div class="thumb" aria-hidden="true">
+      <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.brand + ' ' + p.model)}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:8px;" />
+    </div>
+    <div>
+      <div class="brand">${escapeHtml(p.brand)} • <span class="muted">${escapeHtml(p.year.toString())}</span></div>
+      <div class="model">${escapeHtml(p.model)}</div>
+      <div class="specs">${escapeHtml(p.short)}</div>
+    </div>
+    <div class="card-footer">
+      <div class="price">${formatPrice(p.price)}</div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn" data-action="view" data-id="${p.id}">Batafsil</button>
+        <button class="btn ghost" data-action="compare" data-id="${p.id}">Taqqoslash</button>
+      </div>
+    </div>
+  `;
+  return item;
+}
+
+
+    // --- Render grid based on state ---
+    function render(){
+      const q = state.q.trim().toLowerCase();
+      let list = PRODUCTS.filter(p => {
+        if(state.brand !== 'all' && p.brand !== state.brand) return false;
+        if(q){
+          const hay = (p.brand + ' ' + p.model + ' ' + p.short).toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+
+      // Sorting
+      if(state.sort === 'price-asc') list.sort((a,b)=>a.price-b.price);
+      else if(state.sort === 'price-desc') list.sort((a,b)=>b.price-a.price);
+      else if(state.sort === 'name-asc') list.sort((a,b)=>a.model.localeCompare(b.model));
+      else list.sort((a,b)=>a.id-b.id); // featured as default order
+
+      // Render
+      grid.innerHTML = '';
+      if(list.length === 0){
+        noResults.style.display = 'block';
+      } else {
+        noResults.style.display = 'none';
+        for(const p of list){
+          grid.appendChild(createCard(p));
+        }
+      }
+    }
+
+    // --- Helpers ---
+    function formatPrice(n){
+      // Simple USD formatting — o'zgartirilishi mumkin
+      return '$' + n.toLocaleString();
+    }
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];});
+    }
+
+    // --- Event handling ---
+    brandSelect.addEventListener('change', e => {
+      state.brand = e.target.value;
+      render();
+    });
+
+    searchInput.addEventListener('input', e => {
+      state.q = e.target.value;
+      render();
+    });
+
+    sortSelect.addEventListener('change', e => {
+      state.sort = e.target.value;
+      render();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      state = {brand:'all', q:'', sort:'featured'};
+      brandSelect.value = 'all';
+      searchInput.value = '';
+      sortSelect.value = 'featured';
+      render();
+    });
+
+    showAllBtn.addEventListener('click', () => {
+      brandSelect.value = 'all';
+      state.brand = 'all';
+      render();
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+
+    // Delegation for card buttons
+    grid.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.dataset.action;
+      const id = Number(btn.dataset.id);
+      if(action === 'view') openModalWith(id);
+      if(action === 'compare') {
+        btn.textContent = 'Qo\'shildi';
+        btn.disabled = true;
+        // In real app we'd add to compare list — here we just indicate
+      }
+    });
+
+    // Modal
+    function openModalWith(id){
+      const p = PRODUCTS.find(x => x.id === id);
+      if(!p) return;
+      modalContent.innerHTML = renderModalHtml(p);
+      modalBackdrop.style.display = 'flex';
+      modalBackdrop.setAttribute('aria-hidden','false');
+      // trap focus simple approach
+      modalClose.focus();
+    }
+    function closeModal(){
+      modalBackdrop.style.display = 'none';
+      modalBackdrop.setAttribute('aria-hidden','true');
+      modalContent.innerHTML = '';
+    }
+    modalClose.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', e => {
+      if(e.target === modalBackdrop) closeModal();
+    });
+    document.addEventListener('keydown', e => {
+      if(e.key === 'Escape') closeModal();
+    });
+
+    function renderModalHtml(p){
+      return `
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <div style="height:220px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#f8fafc,#fff);">
+              <div style="text-align:center">
+                <svg width="160" height="120" viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="160" height="120" rx="12" fill="#fff"/>
+                  <text x="80" y="70" text-anchor="middle" font-size="22" font-weight="700" fill="#111827" font-family="Arial">${escapeHtml(p.brand)}</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div style="flex:2;min-width:260px">
+            <h2 style="margin:0 0 6px">${escapeHtml(p.model)}</h2>
+            <div class="muted">${escapeHtml(p.brand)} • ${escapeHtml(p.year.toString())} • <span class="pill">${formatPrice(p.price)}</span></div>
+            <p style="margin-top:10px">${escapeHtml(p.short)}</p>
+
+            <table style="margin-top:12px;width:100%;border-collapse:collapse;font-size:14px">
+              <tr><td style="padding:6px 8px;border-top:1px solid #f3f4f6;width:36%"><strong>RAM</strong></td><td style="padding:6px 8px;border-top:1px solid #f3f4f6">${escapeHtml(p.ram)}</td></tr>
+              <tr><td style="padding:6px 8px;border-top:1px solid #f3f4f6"><strong>Xotira</strong></td><td style="padding:6px 8px;border-top:1px solid #f3f4f6">${escapeHtml(p.storage)}</td></tr>
+              <tr><td style="padding:6px 8px;border-top:1px solid #f3f4f6"><strong>Ekran</strong></td><td style="padding:6px 8px;border-top:1px solid #f3f4f6">${escapeHtml(p.screen)}</td></tr>
+              <tr><td style="padding:6px 8px;border-top:1px solid #f3f4f6"><strong>Rang</strong></td><td style="padding:6px 8px;border-top:1px solid #f3f4f6">${escapeHtml(p.color)}</td></tr>
+            </table>
+
+            <div style="margin-top:14px;display:flex;gap:8px">
+              <button class="btn" onclick="window.open('#', '_blank')">Savatchaga qo'shish</button>
+              <button class="btn ghost" onclick="window.open('#', '_blank')">Sotib olish</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Init app ---
+    initBrands();
+    render();
+
+    // Accessibility: set labels programmatically (helpful on some screen readers)
+    brandSelect.setAttribute('aria-label','Filtr: brend');
+    searchInput.setAttribute('aria-label','Qidiruv: model yoki brend');
+
+    // Expose for debugging if needed
+    window._PRODUCTS = PRODUCTS;
+  </script>
+</body>
+</html>
